@@ -6,8 +6,8 @@ clarifying question first. Includes an evaluation harness that measures
 execution accuracy **with vs. without** clarification, on a test set that
 deliberately mixes clear and ambiguous questions.
 
-Runs Llama models through **Groq** by default (free tier, cloud-hosted,
-very fast) and falls back automatically to **Ollama** (fully local/offline)
+Runs OpenAI's open-weight `gpt-oss-20b` model through **Groq** by default
+(free tier, cloud-hosted, very fast) and falls back automatically to **Ollama** (fully local/offline)
 or **Anthropic** (paid) depending on what's configured. See "Provider setup"
 below for the priority order and how to force a specific one.
 
@@ -85,7 +85,7 @@ this order:
 
 | Priority | Provider  | Why | Setup |
 |---|---|---|---|
-| 1 | **Groq**   | Free tier, cloud, runs Llama very fast (this is why it's first — same models, way less waiting than local CPU inference) | `export GROQ_API_KEY=gsk_...` |
+| 1 | **Groq**   | Free tier, cloud, runs `openai/gpt-oss-20b` very fast (this is why it's first — way less waiting than local CPU inference) | `export GROQ_API_KEY=gsk_...` |
 | 2 | **Ollama** | Free, fully local/offline — nothing leaves your machine, good when you don't want to send data over the network or don't have a Groq key | Install Ollama, `ollama pull llama3.1:8b` |
 | 3 | **Anthropic** | Paid, no standing free tier | `export ANTHROPIC_API_KEY=sk-ant-...` |
 
