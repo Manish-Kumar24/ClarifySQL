@@ -1,4 +1,4 @@
-import sqlite3, config
+import pathlib, sqlite3, config
 
 BLOCKED_KEYWORDS = ("DROP", "DELETE", "UPDATE", "INSERT", "ALTER", "TRUNCATE", "ATTACH", "PRAGMA")
 
@@ -17,7 +17,11 @@ def execute(sql: str, db_path: str = None):
         raise UnsafeSQLError(f"Refusing to execute non-read-only SQL: {sql}")
 
     db_path = db_path or config.DB_PATH
-    conn = sqlite3.connect(db_path)
+    # The keyword check above is only a first filter and can be bypassed
+    # (e.g. "WITH ... DELETE"). Opening the file read-only is what actually
+    # guarantees that generated SQL cannot modify the data.
+    uri = pathlib.Path(db_path).resolve().as_uri() + "?mode=ro"
+    conn = sqlite3.connect(uri, uri=True)
     cur = conn.cursor()
     try:
         cur.execute(sql)

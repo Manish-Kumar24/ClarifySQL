@@ -173,7 +173,7 @@ def _call_groq(system_prompt: str, user_prompt: str, json_mode: bool = False) ->
                     f"{max_retries} retries. Your free-tier TPM budget is "
                     f"likely exhausted for this run -- wait a minute and "
                     f"retry, or switch GROQ_MODEL to a smaller model like "
-                    f"llama-3.1-8b-instant which has a higher free-tier "
+                    f"one with a higher free-tier "
                     f"limit. Raw response: {err_body}"
                 )
             elif e.code == 403 and "1010" in err_body:

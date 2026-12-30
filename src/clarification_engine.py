@@ -44,34 +44,35 @@ exact shape:
   "clarification_question": "a single, concrete question to ask the user to resolve the ambiguity, or empty string if not ambiguous"
 }
 
-WORKED EXAMPLES (follow this exact pattern of judgment):
+WORKED EXAMPLES (from an unrelated library database; follow this pattern of
+judgment, applied to whatever schema you are given):
 
-Question: "What's the total amount for order 10?"
--> ambiguous: true. "amount" exists in both orders (order total) and
-payments (amount actually paid), and these can differ (partial refunds).
-clarification_question: "Do you mean the order total from the orders
-table, or the amount actually paid according to the payments table?"
+Schema: books(title, genre, added_on), members(name, branch),
+loans(status, loan_date, due_date), reservations(status, reserved_on)
 
-Question: "Show me the top products."
--> ambiguous: true. "top" has no number and no metric (by revenue? by
-units sold? by rating?). clarification_question: "How many products, and
-ranked by what -- units sold, revenue, or rating?"
+Question: "How long is the wait for book 7?"
+-> ambiguous: false if only one column could measure a wait, true if the
+schema offers more than one. Here neither loans nor reservations is named
+and both could apply. clarification_question: "Do you mean until the current
+loan is due back, or how long the reservation queue is?"
 
-Question: "List all customers from Delhi."
--> ambiguous: false. "city" is unambiguous, exists only in customers, and
-"Delhi" is a concrete filter value. No fork in interpretation.
+Question: "Who are our most active members?"
+-> ambiguous: true. "most active" has no number and no metric (loans?
+reservations?). clarification_question: "How many members, and ranked by
+what -- loans or reservations?"
 
-Question: "How many orders are in 'shipped' status?"
--> ambiguous: false. Even though "status" also exists in payments, the
-question explicitly says "orders" AND the concrete value 'shipped' only
-makes sense as an order status, not a payment status (payments use
-success/failed/refunded). Context fully resolves it.
+Question: "List all members of the Central branch."
+-> ambiguous: false. "branch" exists only in members, and "Central" is a
+concrete filter value. No fork in interpretation.
 
-Question: "Which products have good reviews?"
--> ambiguous: true. "good" is a vague qualitative term with no defined
-threshold -- a rating of 3+? 4+? 4.5+? Different thresholds return
-genuinely different product sets. clarification_question: "What rating
-counts as 'good' -- 3 and above, 4 and above, or something else?"
+Question: "How many loans are 'overdue'?"
+-> ambiguous: false. "status" also exists in reservations, but the question
+explicitly says loans. Context fully resolves it.
+
+Question: "Which books are new?"
+-> ambiguous: true. "new" has no defined cutoff, and different cutoffs
+return different books. clarification_question: "How recently must a book
+have been added to count as new?"
 """
 
 USER_PROMPT_TEMPLATE = """SCHEMA:

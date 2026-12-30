@@ -7,8 +7,8 @@ execution accuracy **with vs. without** clarification, on a test set that
 deliberately mixes clear and ambiguous questions.
 
 Runs OpenAI's open-weight `gpt-oss-20b` model through **Groq** by default
-(free tier, cloud-hosted, very fast) and falls back automatically to **Ollama** (fully local/offline)
-or **Anthropic** (paid) depending on what's configured. See "Provider setup"
+(free tier, cloud-hosted, very fast). It can also use **Ollama** (fully local/offline)
+or **Anthropic** (paid); one provider is picked from your configuration. See "Provider setup"
 below for the priority order and how to force a specific one.
 
 ## Live Demo
@@ -80,8 +80,8 @@ ClarifySQL/
 
 ## Provider setup
 
-`T2SQL_PROVIDER=auto` (the default) picks the first available provider in
-this order:
+`T2SQL_PROVIDER=auto` (the default) picks the first configured provider in
+this order (it does not switch providers if a later request fails):
 
 | Priority | Provider  | Why | Setup |
 |---|---|---|---|
@@ -190,52 +190,25 @@ python -m eval.evaluate --verbose
 This runs all 16 test questions through both pipelines (clarification
 disabled vs. enabled — with simulated answers so it runs unattended), scores
 each by executing the generated SQL and comparing result sets against a
-known-correct query, and prints a summary like:
+known-correct query, and prints overall accuracy with and without clarification, broken down into
+ambiguous and unambiguous questions. Full per-question results are written to
+`eval/results.json`. The split shows where clarification helps and whether it
+hurts questions that did not need it.
 
-```
-============================================================
-RESULTS
-============================================================
-Overall accuracy WITHOUT clarification: 62.5%  (16 queries)
-Overall accuracy WITH clarification:    93.8%  (16 queries)
+The test set is small (16 hand-written questions), so treat the figures as a
+sanity check rather than a general accuracy claim.
 
-On AMBIGUOUS queries (n=8):
-   without clarification: 25.0%
-   with clarification:    87.5%
-   -> delta: +62.5 points
-
-On UNAMBIGUOUS queries (n=8):
-   without clarification: 100.0%
-   with clarification:    100.0%
-   -> delta: +0.0 points
-============================================================
-```
-
-(Numbers above are illustrative — actual results depend on the model you
-run. Full per-question results are written to `eval/results.json`.)
-
-**Why this metric design matters for your resume/interview story:** the
-split between ambiguous and unambiguous questions is the key result — it
-isolates *where* clarification actually helps (ambiguous questions) vs.
-confirms it doesn't regress performance on questions that didn't need it.
-A single blended accuracy number would hide that.
-
-## Two accuracy-relevant details worth knowing for interviews
+## Implementation details
 
 **Self-repair loop.** If generated SQL fails to execute (bad column
 reference, invalid nested aggregate, etc.), `sql_generator.py` feeds the
 exact database error back to the model and gives it one retry
-(`T2SQL_REPAIR_ATTEMPTS`, default 1) before giving up. This catches a
-meaningful chunk of real generation errors — "here is the exact error, fix
-it" is a much stronger signal than the original prompt alone.
+(`T2SQL_REPAIR_ATTEMPTS`, default 1).
 
 **Column-flexible scoring.** The evaluator's `results_match` compares
-result sets by value-content per row, not by exact column count/order. A
-model that writes `SELECT *` when only two columns were asked for isn't
-penalized as long as the actual data is correct and the row count matches
-— row count mismatches (wrong filtering) still fail. Worth mentioning if
-asked how you validated the accuracy numbers, since naive tuple-equality
-scoring would understate accuracy.
+result sets by the values in each row, not by exact column count or order.
+A query that returns extra columns is not penalized, but a different row
+count fails.
 
 ## Web UI
 
@@ -272,8 +245,7 @@ npm run dev
 ```
 
 Then open http://localhost:5173. The frontend talks to the backend at
-`http://localhost:8000` (hardcoded in `App.jsx` for simplicity — this is a
-demo, not a deployed service).
+`http://localhost:8000` unless `VITE_API_BASE` is set.
 
 ### How it works
 
@@ -361,18 +333,17 @@ bug, just worth knowing if a demo dataset disappears and needs re-uploading.
 
 ## Safety note
 
-`sql_executor.py` only allows read-only `SELECT`/`WITH` statements and
-blocks `DROP`/`DELETE`/`UPDATE`/`INSERT`/`ALTER`/etc. This matters because
-the SQL is LLM-generated — never execute untrusted generated SQL against a
-database without a guard like this, even for a demo project.
+The SQL is LLM-generated, so `sql_executor.py` opens the database in SQLite's
+read-only mode: generated queries cannot modify data. It also rejects
+statements that do not start with `SELECT`/`WITH` or that contain obvious
+write keywords.
 
 ## Ideas for extending this further
 
 - Add a confidence score alongside the ambiguity flag, and only clarify
   below a threshold (tunable precision/recall tradeoff).
-- Add a second evaluation axis: exact-match accuracy on the
-  `clarification_question` wording quality (harder to score automatically,
-  but relevant if you want to discuss it in interviews).
+- Add a second evaluation axis that scores the wording quality of the
+  clarifying question.
 - Swap the fixed test set for the Spider benchmark subset for a more
   standard, citable accuracy number.
 - Add multi-turn clarification (more than one round) for genuinely
